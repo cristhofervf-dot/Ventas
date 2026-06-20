@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Ventas Diarias (CLP)</title>
+    <style>
+        /* Diseño Modo Oscuro con Fondo Negro */
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #000000; color: #e0e0e0; }
+        .max-width { max-width: 800px; margin: auto; }
+        
+        /* Panel de Configuración */
+        #panel-configuracion { background: #1a1a1a; padding: 15px; border-radius: 8px; border: 1px solid #333; margin-bottom: 20px; }
+        .config-row { display: flex; gap: 15px; flex-wrap: wrap; align-items: end; }
+        .config-item { display: flex; flex-direction: column; gap: 5px; }
+        .config-item label { font-weight: bold; font-size: 14px; color: #b0b0b0; }
+        .config-item input { padding: 8px; border: 1px solid #444; border-radius: 4px; background-color: #2a2a2a; color: #ffffff; width: 120px; }
+        
+        /* Barra de Progreso Meta */
+        .meta-contenedor { background: #0a0a0a; padding: 15px; border-radius: 8px; border: 1px solid #333; margin-bottom: 20px; }
+        .meta-info { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; }
+        .meta-info span { color: #b0b0b0; }
+        .meta-info .meta-valor { color: #28a745; font-weight: bold; font-size: 16px; }
+        .meta-progress { width: 100%; height: 24px; background-color: #2a2a2a; border-radius: 4px; border: 1px solid #444; overflow: hidden; }
+        .meta-progress-bar { height: 100%; background: linear-gradient(90deg, #0056b3, #007bff); transition: width 0.3s; display: flex; align-items: center; justify-content: center; font-size: 12px; color: white; font-weight: bold; }
+        .meta-cumplida .meta-progress-bar { background: linear-gradient(90deg, #28a745, #20c997); }
+        
+        /* Botones de Utilidad */
+        .btn-utilidad { padding: 8px 12px; font-size: 12px; background-color: #17a2b8; color: white; border: none; border-radius: 4px; cursor: pointer; margin-right: 5px; margin-top: 10px; }
+        .btn-utilidad:hover { background-color: #138496; }
+        .btn-eliminar-datos { background-color: #c82333; }
+        .btn-eliminar-datos:hover { background-color: #dc3545; }
+        
+        /* Contenido Principal */
+        #contenido-principal { display: block; }
+
+        /* Formularios y Tarjetas */
+        form { background: #1a1a1a; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(255,255,255,0.05); margin-bottom: 20px; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) auto auto; align-items: end; border: 1px solid #333; }
+        label { display: flex; flex-direction: column; font-weight: bold; font-size: 14px; color: #b0b0b0; }
+        input, button, select { padding: 8px; border: 1px solid #444; border-radius: 4px; font-size: 14px; background-color: #2a2a2a; color: #ffffff; }
+        input:focus, select:focus { outline: none; border-color: #007bff; }
+        
+        /* Botones Interfaz */
+        button { border: none; cursor: pointer; font-weight: bold; }
+        .btn-submit { background-color: #218838; color: white; }
+        .btn-submit:hover { background-color: #28a745; }
+        .btn-submit.modo-edicion { background-color: #0056b3; }
+        .btn-submit.modo-edicion:hover { background-color: #007bff; }
+        
+        .btn-cancelar { background-color: #6c757d; color: white; display: none; }
+        .btn-cancelar:hover { background-color: #5a6268; }
+        
+        .btn-tabla { padding: 4px 8px; font-size: 12px; margin-right: 5px; }
+        .btn-editar { background-color: #d39e00; color: #000; }
+        .btn-editar:hover { background-color: #ffc107; }
+        .btn-borrar { background-color: #c82333; color: white; }
+        .btn-borrar:hover { background-color: #dc3545; }
+        
+        .btn-imprimir { background-color: #138496; margin-left: 10px; color: white; padding: 8px; }
+        .btn-imprimir:hover { background-color: #17a2b8; }
+        
+        /* Contenedor de Resumen */
+        .resumen { background: #1a1a1a; padding: 15px; border-radius: 8px; font-size: 18px; font-weight: bold; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #333; }
+        #monto-acumulado { color: #28a745; }
+        
+        /* Tablas */
+        table { width: 100%; border-collapse: collapse; background: #1a1a1a; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(255,255,255,0.05); margin-bottom: 40px; border: 1px solid #333; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #333; }
+        th { background-color: #0056b3; color: white; }
+        tr:hover { background-color: #252525; }
+        
+        /* Títulos */
+        h2, h3 { color: #ffffff; }
+        #titulo-impresion { display: none; text-align: center; margin-bottom: 20px; }
+
+        /* CONFIGURACIÓN DE IMPRESIÓN */
+        @media print {
+            body { background-color: white; color: black; margin: 0; }
+            #panel-configuracion, #meta-contenedor, form, .col-acciones, .btn-imprimir, #filtro-mes, label[for="filtro-mes"] { display: none !important; }
+            .resumen { background: none; padding: 0; margin-bottom: 20px; font-size: 20px; display: block; text-align: right; border: none; }
+            #monto-acumulado { color: black; }
+            table { box-shadow: none; border: 1px solid #000; background: white; }
+            th { background-color: #333 !important; color: white !important; }
+            th, td { border: 1px solid #000; padding: 8px; color: black; }
+            #titulo-impresion { display: block; color: black; }
+            #titulo-impresion h2, #titulo-impresion h4 { color: black; }
+            .max-width { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Contenido de la Aplicación -->
+<div id="contenido-principal" class="max-width">
+    <div id="titulo-impresion">
+        <h2>REPORTE MENSUAL DE VENTAS</h2>
+        <h4 id="mes-reporte-impreso"></h4>
+    </div>
+
+    <h2>Registro de Ventas Diarias</h2>
+
+    <!-- Panel de Configuración -->
+    <div id="panel-configuracion">
+        <h3 style="margin-top: 0; font-size: 16px;">⚙️ Configuración</h3>
+        <div class="config-row">
+            <div class="config-item">
+                <label for="meta-mensual">Meta para <span id="mes-meta-label">este mes</span> ($)</label>
+                <input type="number" id="meta-mensual" placeholder="Ej. 500000" min="0" step="1">
+            </div>
+            <button type="button" class="btn-utilidad" onclick="guardarMetaMes()">💾 Guardar Meta</button>
+            <button type="button" class="btn-utilidad" onclick="descargarBackup()">📥 Descargar Backup</button>
+            <button type="button" class="btn-utilidad" onclick="mostrarCargaBackup()">📤 Cargar Backup</button>
+            <button type="button" class="btn-utilidad btn-eliminar-datos" onclick="borrarTodosDatos()">🗑️ Eliminar Todo</button>
+            <input type="file" id="input-archivo-backup" accept=".json" style="display: none;" onchange="cargarBackup(event)">
+        </div>
+    </div>
+
+    <!-- Barra de Progreso Meta -->
+    <div id="meta-contenedor" class="meta-contenedor" style="display: none;">
+        <div class="meta-info">
+            <span>Meta Mensual:</span>
+            <span class="meta-valor" id="meta-total">$0</span>
+        </div>
+        <div class="meta-info">
+            <span>Acumulado:</span>
+            <span class="meta-valor" id="meta-actual">$0</span>
+        </div>
+        <div class="meta-progress">
+            <div class="meta-progress-bar" id="meta-barra" style="width: 0%"></div>
+        </div>
+        <div class="meta-info" style="margin-top: 5px;">
+            <span id="meta-porcentaje">0%</span>
+            <span id="meta-faltante">Falta: $0</span>
+        </div>
+    </div>
+
+    <form id="formulario-venta">
+        <input type="hidden" id="edit-id">
+        
+        <label>Producto
+            <input type="text" id="producto" required placeholder="Ej. Camisa">
+        </label>
+        <label>Valor ($ CLP)
+            <input type="number" id="valor" step="1" required placeholder="Ej. 15000">
+        </label>
+        <label>Fecha Venta
+            <input type="date" id="fecha" required>
+        </label>
+        <button type="submit" id="btn-guardar" class="btn-submit">Agregar</button>
+        <button type="button" id="btn-cancelar" class="btn-cancelar" onclick="cancelarEdicion()">Cancelar</button>
+    </form>
+
+    <div class="resumen">
+        <div>
+            <label for="filtro-mes" style="display:inline; font-size:16px; font-weight:bold;">Filtrar Mes: </label>
+            <select id="filtro-mes" onchange="cargarDatos(); cargarMetaMesSeleccionado()"></select>
+        </div>
+        <div>
+            <span>Acumulado Mensual: <span id="monto-acumulado">$0</span></span>
+            <button type="button" class="btn-imprimir" onclick="imprimirReporte()">Imprimir Reporte</button>
+        </div>
+    </div>
+
+    <h3>Historial de Ventas</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Producto</th>
+                <th>Valor</th>
+                <th>Fecha</th>
+                <th class="col-acciones">Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="tabla-ventas"></tbody>
+    </table>
+</div>
+
+<script>
+    // CONFIGURACIÓN
+    const STORAGE_KEY = "ventas_locales_clp";
+    const META_KEY = "meta_mensual_clp";
+
+    // Inicialización
+    function inicializar() {
+        console.log('Inicializando aplicación...');
+        
+        // Configurar event listener del formulario
+        const formulario = document.getElementById('formulario-venta');
+        if (formulario) {
+            formulario.addEventListener('submit', function(e) {
+                e.preventDefault();
+                guardarVenta();
+            });
+        }
+        
+        establecerFechaHoy();
+        generarFiltrosMes();
+        cargarConfiguracion();
+        cargarDatos();
+        console.log('Aplicación inicializada correctamente');
+    }
+
+    // Función separada para guardar venta
+    function guardarVenta() {
+        try {
+            const idEdicion = document.getElementById('edit-id').value;
+            let todasLasVentas = obtenerVentasDeAlmacen();
+            
+            const producto = document.getElementById('producto').value.trim();
+            const valor = parseFloat(document.getElementById('valor').value);
+            const fecha = document.getElementById('fecha').value;
+
+            // Validación
+            if (!producto) {
+                alert('El producto no puede estar vacío');
+                return;
+            }
+            if (isNaN(valor) || valor <= 0) {
+                alert('El valor debe ser un número mayor a 0');
+                return;
+            }
+            if (!fecha) {
+                alert('Debes seleccionar una fecha');
+                return;
+            }
+            
+            const datosVenta = {
+                producto: producto,
+                valor: Math.round(valor),
+                fecha: fecha
+            };
+
+            if (idEdicion) {
+                datosVenta.id = parseInt(idEdicion);
+                todasLasVentas = todasLasVentas.map(v => v.id === datosVenta.id ? datosVenta : v);
+                console.log('Venta actualizada:', datosVenta);
+            } else {
+                datosVenta.id = Date.now();
+                todasLasVentas.push(datosVenta);
+                console.log('Venta nueva agregada:', datosVenta);
+            }
+
+            guardarVentasEnAlmacen(todasLasVentas);
+            console.log('Datos guardados en localStorage:', todasLasVentas);
+            
+            cancelarEdicion();
+            cargarDatos();
+            alert('Venta guardada exitosamente');
+        } catch (error) {
+            console.error('Error al guardar venta:', error);
+            alert('Error al guardar: ' + error.message);
+        }
+    }
+
+    function formatearCLP(numero) {
+        return '$' + Math.round(numero).toLocaleString('es-CL');
+    }
+
+    function establecerFechaHoy() {
+        document.getElementById('fecha').value = new Date().toISOString().split('T')[0];
+    }
+
+    function generarFiltrosMes() {
+        const filter = document.getElementById('filtro-mes');
+        const hoy = new Date();
+        const añoActual = hoy.getFullYear();
+        const mesActual = String(hoy.getMonth() + 1).padStart(2, '0');
+
+        if (filter.children.length > 0) return;
+
+        for (let i = 0; i < 6; i++) {
+            const d = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1);
+            const mesValue = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            const mesTexto = d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+            
+            const opcion = document.createElement('option');
+            opcion.value = mesValue;
+            opcion.textContent = mesTexto.charAt(0).toUpperCase() + mesTexto.slice(1);
+            filter.appendChild(opcion);
+        }
+        filter.value = `${añoActual}-${mesActual}`;
+    }
+
+    // Gestión de Meta
+    // Funciones de Gestión de Meta por Mes
+    function obtenerKeyMetaMes(mesSeleccionado) {
+        return `meta_${mesSeleccionado}`;
+    }
+
+    window.guardarMetaMes = function() {
+        try {
+            const comboMes = document.getElementById('filtro-mes');
+            if (!comboMes) {
+                console.error('Combo mes no encontrado');
+                return;
+            }
+            
+            const mesSeleccionado = comboMes.value;
+            const metaInput = document.getElementById('meta-mensual');
+            if (!metaInput) {
+                console.error('Input meta no encontrado');
+                return;
+            }
+            
+            const valor = metaInput.value.trim();
+            
+            if (!valor || parseInt(valor) <= 0) {
+                alert('Ingresa un valor válido para la meta');
+                return;
+            }
+            
+            const keyMeta = obtenerKeyMetaMes(mesSeleccionado);
+            localStorage.setItem(keyMeta, valor);
+            console.log(`Meta guardada para ${mesSeleccionado}: ${valor}`);
+            
+            cargarDatos();
+            alert(`Meta guardada para ${comboMes.options[comboMes.selectedIndex].textContent}`);
+        } catch (error) {
+            console.error('Error al guardar meta:', error);
+            alert('Error: ' + error.message);
+        }
+    }
+
+    window.cargarMetaMesSeleccionado = function() {
+        try {
+            const comboMes = document.getElementById('filtro-mes');
+            if (!comboMes) {
+                console.error('Combo mes no encontrado');
+                return;
+            }
+            
+            const mesSeleccionado = comboMes.value;
+            const keyMeta = obtenerKeyMetaMes(mesSeleccionado);
+            
+            const metaGuardada = localStorage.getItem(keyMeta);
+            const metaInput = document.getElementById('meta-mensual');
+            
+            if (metaInput) {
+                metaInput.value = metaGuardada ? metaGuardada : '';
+            }
+            
+            // Actualizar etiqueta del mes
+            const mesTexto = comboMes.options[comboMes.selectedIndex].textContent;
+            const mesLabel = document.getElementById('mes-meta-label');
+            if (mesLabel) {
+                mesLabel.textContent = mesTexto;
+            }
+            
+            console.log(`Cargada meta para ${mesSeleccionado}: ${metaGuardada || 'sin meta'}`);
+        } catch (error) {
+            console.error('Error al cargar meta del mes:', error);
+        }
+    }
+
+    function cargarConfiguracion() {
+        try {
+            window.cargarMetaMesSeleccionado();
+        } catch (error) {
+            console.error('Error al cargar configuración:', error);
+        }
+    }
+
+    function actualizarBarraMeta(totalVentas, mesSeleccionado) {
+        try {
+            const keyMeta = obtenerKeyMetaMes(mesSeleccionado);
+            const metaGuardada = parseFloat(localStorage.getItem(keyMeta)) || 0;
+            
+            if (metaGuardada === 0) {
+                document.getElementById('meta-contenedor').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('meta-contenedor').style.display = 'block';
+            document.getElementById('meta-total').textContent = formatearCLP(metaGuardada);
+            document.getElementById('meta-actual').textContent = formatearCLP(totalVentas);
+
+            const porcentaje = metaGuardada > 0 ? (totalVentas / metaGuardada) * 100 : 0;
+            const porcentajeFinal = Math.min(porcentaje, 100);
+            
+            document.getElementById('meta-barra').style.width = porcentajeFinal + '%';
+            document.getElementById('meta-porcentaje').textContent = Math.round(porcentaje) + '%';
+
+            const faltante = Math.max(0, metaGuardada - totalVentas);
+            document.getElementById('meta-faltante').textContent = faltante > 0 ? `Falta: ${formatearCLP(faltante)}` : '✅ Meta alcanzada';
+
+            // Cambiar color si se cumple la meta
+            const metaContenedor = document.getElementById('meta-contenedor');
+            if (porcentaje >= 100) {
+                metaContenedor.classList.add('meta-cumplida');
+            } else {
+                metaContenedor.classList.remove('meta-cumplida');
+            }
+        } catch (error) {
+            console.error('Error al actualizar barra de meta:', error);
+        }
+    }
+
+    // Almacenamiento
+    function obtenerVentasDeAlmacen() {
+        try {
+            const datos = localStorage.getItem(STORAGE_KEY);
+            return datos ? JSON.parse(datos) : [];
+        } catch (error) {
+            console.error('Error al obtener ventas:', error);
+            return [];
+        }
+    }
+
+    function guardarVentasEnAlmacen(ventas) {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(ventas));
+            console.log('Datos guardados exitosamente en localStorage');
+        } catch (error) {
+            console.error('Error al guardar en localStorage:', error);
+            alert('Error al guardar los datos. Verifica el almacenamiento disponible.');
+        }
+    }
+
+    // Leer, Filtrar, Ordenar por Fecha y Calcular Total
+    window.cargarDatos = function() {
+        try {
+            const lista = document.getElementById('tabla-ventas');
+            if (!lista) {
+                console.error('Elemento tabla-ventas no encontrado');
+                return;
+            }
+            lista.innerHTML = "";
+            
+            const comboMes = document.getElementById('filtro-mes');
+            const mesSeleccionado = comboMes.value; 
+            
+            document.getElementById('mes-reporte-impreso').textContent = comboMes.options[comboMes.selectedIndex].textContent;
+
+            const todasLasVentas = obtenerVentasDeAlmacen();
+            console.log('Ventas cargadas:', todasLasVentas);
+            
+            const ventasFiltradas = todasLasVentas.filter(venta => venta.fecha.substring(0, 7) === mesSeleccionado);
+            
+            ventasFiltradas.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+
+            let respuestaSuma = 0;
+
+            ventasFiltradas.forEach(venta => {
+                respuestaSuma += venta.valor;
+
+                const fila = document.createElement('tr');
+                fila.innerHTML = `
+                    <td>${venta.producto}</td>
+                    <td>${formatearCLP(venta.valor)}</td>
+                    <td>${formatearFecha(venta.fecha)}</td>
+                    <td class="col-acciones">
+                        <button class="btn-tabla btn-editar" onclick="prepararEdicion(${venta.id})">Editar</button>
+                        <button class="btn-tabla btn-borrar" onclick="eliminarVenta(${venta.id})">Borrar</button>
+                    </td>
+                `;
+                lista.appendChild(fila);
+            });
+
+            document.getElementById('monto-acumulado').textContent = formatearCLP(respuestaSuma);
+            actualizarBarraMeta(respuestaSuma, mesSeleccionado);
+            console.log('Datos cargados correctamente. Total:', respuestaSuma);
+        } catch (error) {
+            console.error('Error al cargar datos:', error);
+            alert('Error al cargar los datos');
+        }
+    }
+
+    window.prepararEdicion = function(id) {
+        try {
+            const todasLasVentas = obtenerVentasDeAlmacen();
+            const venta = todasLasVentas.find(v => v.id === id);
+
+            if (venta) {
+                document.getElementById('edit-id').value = venta.id;
+                document.getElementById('producto').value = venta.producto;
+                document.getElementById('valor').value = venta.valor;
+                document.getElementById('fecha').value = venta.fecha;
+
+                const btnGuardar = document.getElementById('btn-guardar');
+                btnGuardar.textContent = "Guardar Cambios";
+                btnGuardar.classList.add('modo-edicion');
+                document.getElementById('btn-cancelar').style.display = "inline-block";
+                
+                console.log('Editando venta:', venta);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                console.error('Venta no encontrada con ID:', id);
+                alert('No se pudo encontrar la venta para editar');
+            }
+        } catch (error) {
+            console.error('Error al preparar edición:', error);
+        }
+    }
+
+    window.cancelarEdicion = function() {
+        try {
+            document.getElementById('formulario-venta').reset();
+            document.getElementById('edit-id').value = "";
+            
+            const btnGuardar = document.getElementById('btn-guardar');
+            btnGuardar.textContent = "Agregar";
+            btnGuardar.classList.remove('modo-edicion');
+            document.getElementById('btn-cancelar').style.display = "none";
+            
+            establecerFechaHoy();
+            console.log('Edición cancelada');
+        } catch (error) {
+            console.error('Error al cancelar edición:', error);
+        }
+    }
+
+    window.eliminarVenta = function(id) {
+        try {
+            if(confirm("¿Estás seguro de eliminar este registro?")) {
+                let todasLasVentas = obtenerVentasDeAlmacen();
+                const ventaAEliminar = todasLasVentas.find(v => v.id === id);
+                
+                todasLasVentas = todasLasVentas.filter(v => v.id !== id);
+                
+                guardarVentasEnAlmacen(todasLasVentas);
+                console.log('Venta eliminada:', ventaAEliminar);
+
+                if(document.getElementById('edit-id').value == id) {
+                    cancelarEdicion();
+                }
+                cargarDatos();
+            }
+        } catch (error) {
+            console.error('Error al eliminar venta:', error);
+            alert('Error al eliminar el registro');
+        }
+    }
+
+    function formatearFecha(fechaStr) {
+        const partes = fechaStr.split('-'); 
+        return `${partes[2]}/${partes[1]}/${partes[0]}`; 
+    }
+
+    function imprimirReporte() {
+        window.print();
+    }
+
+    // Funciones de Backup
+    window.obtenerTodasLasMetas = function() {
+        try {
+            const metas = {};
+            for (let i = 0; i < localStorage.length; i++) {
+                const clave = localStorage.key(i);
+                if (clave.startsWith('meta_')) {
+                    metas[clave] = localStorage.getItem(clave);
+                }
+            }
+            return metas;
+        } catch (error) {
+            console.error('Error al obtener metas:', error);
+            return {};
+        }
+    }
+
+    window.descargarBackup = function() {
+        try {
+            const ventas = obtenerVentasDeAlmacen();
+            const metas = obtenerTodasLasMetas();
+            
+            const backup = {
+                fecha_backup: new Date().toLocaleString('es-CL'),
+                ventas: ventas,
+                metas_mensuales: metas
+            };
+
+            const contenido = JSON.stringify(backup, null, 2);
+            const blob = new Blob([contenido], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const enlace = document.createElement('a');
+            enlace.href = url;
+            enlace.download = `backup_ventas_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(enlace);
+            enlace.click();
+            document.body.removeChild(enlace);
+            URL.revokeObjectURL(url);
+
+            console.log('Backup descargado:', backup);
+            alert('Backup descargado exitosamente');
+        } catch (error) {
+            console.error('Error al descargar backup:', error);
+            alert('Error al descargar backup: ' + error.message);
+        }
+    }
+
+    window.mostrarCargaBackup = function() {
+        document.getElementById('input-archivo-backup').click();
+    }
+
+    window.cargarBackup = function(event) {
+        try {
+            const archivo = event.target.files[0];
+            if (!archivo) return;
+
+            const lector = new FileReader();
+            lector.onload = function(e) {
+                try {
+                    const backup = JSON.parse(e.target.result);
+                    
+                    if (!backup.ventas || !Array.isArray(backup.ventas)) {
+                        throw new Error('Formato de backup inválido');
+                    }
+
+                    if (confirm('¿Estás seguro? Esto reemplazará todos los datos actuales.')) {
+                        // Guardar ventas
+                        guardarVentasEnAlmacen(backup.ventas);
+                        
+                        // Guardar todas las metas mensuales
+                        if (backup.metas_mensuales && typeof backup.metas_mensuales === 'object') {
+                            for (const [clave, valor] of Object.entries(backup.metas_mensuales)) {
+                                localStorage.setItem(clave, valor);
+                            }
+                            console.log('Metas mensuales restauradas:', backup.metas_mensuales);
+                        }
+                        
+                        // Para compatibilidad con backups antiguos
+                        if (backup.meta_mensual && backup.meta_mensual !== "0") {
+                            const comboMes = document.getElementById('filtro-mes');
+                            const mesSeleccionado = comboMes.value;
+                            const keyMeta = obtenerKeyMetaMes(mesSeleccionado);
+                            localStorage.setItem(keyMeta, backup.meta_mensual);
+                        }
+                        
+                        cargarConfiguracion();
+                        cargarDatos();
+                        console.log('Backup cargado exitosamente:', backup);
+                        alert('Backup cargado exitosamente con todas las metas mensuales');
+                    }
+                } catch (error) {
+                    console.error('Error al procesar backup:', error);
+                    alert('Error al cargar el backup: ' + error.message);
+                }
+            };
+            lector.onerror = function(error) {
+                console.error('Error al leer archivo:', error);
+                alert('Error al leer el archivo');
+            };
+            lector.readAsText(archivo);
+            
+            // Limpiar input
+            event.target.value = '';
+        } catch (error) {
+            console.error('Error en cargarBackup:', error);
+            alert('Error: ' + error.message);
+        }
+    }
+
+    window.borrarTodosDatos = function() {
+        try {
+            if (confirm('⚠️ ¿ESTÁS SEGURO? Esto eliminará TODOS los datos permanentemente.')) {
+                if (confirm('Segunda confirmación: ¿Eliminar todos los datos?')) {
+                    localStorage.removeItem(STORAGE_KEY);
+                    
+                    // Eliminar todas las metas mensuales
+                    const metasAEliminar = [];
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const clave = localStorage.key(i);
+                        if (clave.startsWith('meta_')) {
+                            metasAEliminar.push(clave);
+                        }
+                    }
+                    metasAEliminar.forEach(clave => localStorage.removeItem(clave));
+                    
+                    // También eliminar la meta global antigua por compatibilidad
+                    localStorage.removeItem(META_KEY);
+                    
+                    document.getElementById('meta-mensual').value = '';
+                    cargarDatos();
+                    console.log(`Todos los datos eliminados (${metasAEliminar.length} metas mensuales removidas)`);
+                    alert('Todos los datos y metas mensuales han sido eliminados');
+                }
+            }
+        } catch (error) {
+            console.error('Error al eliminar datos:', error);
+            alert('Error: ' + error.message);
+        }
+    }
+
+    // Ejecutar inicialización al cargar la página
+    window.addEventListener('DOMContentLoaded', inicializar);
+</script>
+
+</body>
+</html>
